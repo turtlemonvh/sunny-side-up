@@ -19,6 +19,8 @@ export interface Diff {
   gap: [number, number]; // seconds of walking between obstacles
   pairs: number; // chance of two jump obstacles back to back
   tiltRange: number; // degrees of phone tilt that count as full tilt
+  hitbox: number; // share of an obstacle's width that can trip you
+  popCounts: boolean; // does popped-up toast make the toaster taller?
 }
 
 const deg = Math.PI / 180;
@@ -27,17 +29,17 @@ export const DIFFS: Record<DiffId, Diff> = {
   soft: {
     id: 'soft', name: 'Soft-boiled', speed: 105, gust: 0.35, fall: 75 * deg,
     assist: 9, assistD: 1.5, control: 5, airControl: 0.6, trip: 0.9, land: 0.15,
-    gap: [2.6, 3.6], pairs: 0, tiltRange: 30,
+    gap: [2.6, 3.6], pairs: 0, tiltRange: 30, hitbox: 0.5, popCounts: false,
   },
   medium: {
     id: 'medium', name: 'Medium', speed: 135, gust: 0.8, fall: 65 * deg,
     assist: 3.5, assistD: 0.4, control: 8, airControl: 0.25, trip: 1.6, land: 0.35,
-    gap: [1.9, 2.8], pairs: 0, tiltRange: 26,
+    gap: [1.9, 2.8], pairs: 0, tiltRange: 26, hitbox: 0.8, popCounts: true,
   },
   hard: {
     id: 'hard', name: 'Hard-boiled', speed: 160, gust: 1.3, fall: 55 * deg,
     assist: 0, assistD: 0, control: 9.5, airControl: 0, trip: 2.2, land: 0.5,
-    gap: [1.5, 2.2], pairs: 0.25, tiltRange: 24,
+    gap: [1.5, 2.2], pairs: 0.25, tiltRange: 24, hitbox: 1, popCounts: true,
   },
 };
 
@@ -253,8 +255,9 @@ export class Sim {
           const d = it.x - this.x;
           if (d > -20 && d < 220) { shake = 1 - d / 220; extra += 2.2 * shake * Math.sin(this.t * 11); }
         }
-        const top = it.kind === 'toaster' ? sh.h + 14 * toastPop(this.t, it.seed) : sh.h;
-        if (!it.hit && front > it.x - sh.hw && back < it.x + sh.hw && this.y < top) {
+        const top = it.kind === 'toaster' && this.diff.popCounts ? sh.h + 14 * toastPop(this.t, it.seed) : sh.h;
+        const hw = sh.hw * this.diff.hitbox;
+        if (!it.hit && front > it.x - hw && back < it.x + hw && this.y < top) {
           it.hit = true;
           this.om += this.diff.trip;
           this.trips++;

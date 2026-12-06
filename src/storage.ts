@@ -7,6 +7,8 @@ export interface Save {
   flip: boolean;
   stars: Record<DiffId, Record<number, number>>;
   best: Record<DiffId, number>;
+  /** Furthest distance reached on each level, in metres, whether or not it was finished. */
+  far: Record<DiffId, Record<number, number>>;
 }
 
 const KEY = 'sunny-side-up-v1';
@@ -17,6 +19,7 @@ const fresh = (): Save => ({
   flip: false,
   stars: { soft: {}, medium: {}, hard: {} },
   best: { soft: 0, medium: 0, hard: 0 },
+  far: { soft: {}, medium: {}, hard: {} },
 });
 
 export function load(): Save {
@@ -30,6 +33,7 @@ export function load(): Save {
       ...s,
       stars: { ...base.stars, ...s.stars },
       best: { ...base.best, ...s.best },
+      far: { ...base.far, ...s.far },
     };
   } catch {
     return base;

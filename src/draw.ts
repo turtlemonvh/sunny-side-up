@@ -99,10 +99,17 @@ export class Renderer {
     draw();
   }
 
-  render(sim: Sim, W: number, H: number, dpr: number) {
+  /** reserveTop: screen pixels at the top covered by a menu. The scene shrinks to stay visible below it. */
+  render(sim: Sim, W: number, H: number, dpr: number, reserveTop = 0) {
     const c = this.c;
-    const s = (this.scale = Math.min(W / 300, H / 400));
-    const gy = (this.groundY = H - Math.max(64 * s, H * 0.22));
+    let s = Math.min(W / 300, H / 400);
+    let gy = H - Math.max(64 * s, H * 0.22);
+    if (reserveTop > 0) {
+      gy = H - Math.max(56 * s, H * 0.12);
+      s = Math.max(0.45, Math.min(s, (gy - reserveTop) / 165));
+    }
+    this.scale = s;
+    this.groundY = gy;
     const ex = (this.eggX = Math.max(74 * s, W * 0.26));
     this.shadow = 4 * dpr * s;
     c.setTransform(dpr, 0, 0, dpr, 0, 0);

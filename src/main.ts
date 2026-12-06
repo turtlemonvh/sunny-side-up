@@ -1,5 +1,5 @@
 import './style.css';
-import { DIFFS, Sim, UNITS_PER_METRE, botInput, type DiffId } from './sim';
+import { DIFFS, Sim, UNITS_PER_METRE, botInput, levelLength, type DiffId } from './sim';
 import { Renderer } from './draw';
 import { Input } from './input';
 import { setMuted, sfx, unlockAudio } from './audio';
@@ -19,6 +19,8 @@ let sim = new Sim({ diff: DIFFS.soft, seed: Date.now() });
 let attract = true; // the computer plays behind the menus
 let level: number | undefined; // undefined = endless
 let endTimer = 0; // counts up after a fall or a finish, before the result panel shows
+let farBefore = 0; // furthest this level had been reached before this run, in metres
+let flashUntil = 0;
 let wakeLock: { release: () => Promise<void> } | null = null;
 
 function show(name: Screen) {
@@ -59,6 +61,13 @@ function startRun(lv: number | undefined) {
   sim = new Sim({ diff, level: lv, seed: lv === undefined ? Date.now() : undefined });
   $('hud-label').textContent = lv === undefined ? 'Endless' : `Level ${lv}`;
   $('hud-progress').classList.toggle('hidden', lv === undefined);
+  farBefore = lv === undefined ? 0 : save.far[save.diff][lv] ?? 0;
+  flashUntil = 0;
+  const mark = $('hud-far');
+  const farPct = (farBefore * UNITS_PER_METRE) / sim.length * 100;
+  mark.style.display = farBefore > 0 && farPct < 99 ? 'block' : 'none';
+  mark.style.left = `${farPct}%`;
+  $('hud-flash').classList.remove('on');
   show('play');
   void keepAwake(true);
 }
@@ -95,11 +104,18 @@ function showLevels() {
     b.type = 'button';
     const stars = save.stars[save.diff][n] ?? 0;
     const small = document.createElement('small');
-    small.textContent = n > open ? 'locked' : '★'.repeat(stars) + '☆'.repeat(3 - stars);
+    const far = save.far[save.diff][n] ?? 0;
+    if (n > open) small.textContent = 'locked';
+    else if (!stars && far > 0) {
+      // Tried but not finished yet: show how far they have got.
+      const pct = Math.min(99, Math.floor((far * UNITS_PER_METRE) / levelLength(DIFFS[save.diff], n) * 100));
+      small.textContent = `${pct}%`;
+      small.className = 'far';
+    } else small.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
     b.append(String(n), small);
     b.disabled = n > open;
     if (n === open) b.className = 'next';
-    b.setAttribute('aria-label', n > open ? `Level ${n}, locked` : `Level ${n}, ${stars} of 3 stars`);
+    b.setAttribute('aria-label', n > open ? `Level ${n}, locked` : !stars && far > 0 ? `Level ${n}, furthest so far ${far} metres` : `Level ${n}, ${stars} of 3 stars`);
     b.addEventListener('click', () => startRun(n));
     grid.append(b);
   }
@@ -114,7 +130,17 @@ function showOver() {
     if (m > old) { save.best[save.diff] = m; store(save); }
     $('over-text').textContent = m > old && old > 0 ? `You walked ${m} m. That is a new best!` : `You walked ${m} m. Best: ${Math.max(m, old)} m.`;
   } else {
-    $('over-text').textContent = `You got ${m} m of the way to ${Math.round(sim.length / UNITS_PER_METRE)} m.`;
+    const total = Math.round(sim.length / UNITS_PER_METRE);
+    const pct = Math.min(99, Math.floor((sim.x / sim.length) * 100));
+    if (m > farBefore) {
+      save.far[save.diff][level] = m;
+      store(save);
+      $('over-text').textContent = farBefore > 0
+        ? `New furthest! ${m} m of ${total} m (${pct}%). Before: ${farBefore} m.`
+        : `You got ${m} m of ${total} m (${pct}%).`;
+    } else {
+      $('over-text').textContent = `You got ${m} m of ${total} m (${pct}%). Your furthest: ${farBefore} m.`;
+    }
   }
   show('over');
 }
@@ -124,6 +150,7 @@ function showWon() {
   const lv = level!;
   const stars = sim.stars();
   save.stars[save.diff][lv] = Math.max(stars, save.stars[save.diff][lv] ?? 0);
+  save.far[save.diff][lv] = Math.max(sim.metres, save.far[save.diff][lv] ?? 0);
   store(save);
   $('won-title').textContent = `Level ${lv} done!`;
   const row = $('won-stars');
@@ -176,6 +203,7 @@ const hudBar = $('hud-bar');
 const hudLean = $('hud-lean');
 const hudMetres = $('hud-metres');
 const hudToast = $('hud-toast');
+const hudFlash = $('hud-flash');
 
 function advance(dt: number) {
   if (screenName === 'paused') return;
@@ -209,11 +237,23 @@ function frame(ts: number) {
     canvas.width = Math.round(w * dpr);
     canvas.height = Math.round(h * dpr);
   }
-  renderer.render(sim, w, h, dpr);
+  // Behind the menus, keep the walking egg clear of the panel.
+  let reserve = 0;
+  if (attract && h > w) {
+    const panel = document.getElementById(screenName);
+    if (panel) reserve = panel.getBoundingClientRect().bottom + 14;
+  }
+  renderer.render(sim, w, h, dpr, reserve);
 
   if (!attract) {
     hudBar.style.width = `${Math.min(100, (sim.x / sim.length) * 100)}%`;
     hudMetres.textContent = `${sim.metres} m`;
+    if (farBefore > 0 && !flashUntil && !sim.done && sim.metres > farBefore) {
+      flashUntil = ts + 2200;
+      hudFlash.textContent = 'New furthest!';
+      hudFlash.classList.add('on');
+      sfx.toast();
+    } else if (flashUntil && ts > flashUntil) hudFlash.classList.remove('on');
     hudToast.textContent = sim.endless ? String(sim.got) : `${sim.got}/${sim.toastTotal}`;
     const lean = Math.max(-1, Math.min(1, sim.th / sim.diff.fall));
     hudLean.style.transform = `translateX(${lean * 50 * (hudLean.parentElement!.clientWidth / 100)}px)`;
