@@ -38,5 +38,5 @@ Tilt sensors need HTTPS (or localhost), and iPhones ask for permission on the fi
 
 ## Deploy
 
-Pushing to `main` runs the tests, builds, and publishes to GitHub Pages
-(`.github/workflows/deploy.yml`). In the repository settings, set **Pages → Source** to **GitHub Actions** once.
+Pushing to `main` runs the tests, builds, and publishes the result to the `gh-pages` branch
+(`.github/workflows/deploy.yml`). GitHub Pages serves that branch.
