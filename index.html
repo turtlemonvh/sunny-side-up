@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#cfe8ff">
+<meta name="description" content="Keep an egg in a top hat on its feet. Tilt to balance, swipe up to hop.">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Sunny Side Up</title>
+</head>
+<body data-screen="menu">
+<canvas id="game" aria-label="Sunny Side Up game"></canvas>
+
+<div id="hud">
+  <div class="hud-top">
+    <span class="chip" id="hud-label">Level 1</span>
+    <div class="progress" id="hud-progress"><i id="hud-bar"></i></div>
+    <span class="chip" id="hud-metres">0 m</span>
+    <span class="chip toastchip"><b class="toasticon"></b><span id="hud-toast">0</span></span>
+    <button class="round" id="pause" type="button" aria-label="Pause">II</button>
+  </div>
+  <div class="lean" aria-hidden="true"><i id="hud-lean"></i></div>
+</div>
+
+<section class="panel" id="menu">
+  <h1>Sunny <br>Side Up</h1>
+  <p class="tag">Tilt to balance. Swipe up or tap to hop.</p>
+  <div class="seg" role="radiogroup" aria-label="Difficulty">
+    <label><input type="radio" name="diff" id="diff-soft" value="soft"><span>Soft-boiled</span></label>
+    <label><input type="radio" name="diff" id="diff-medium" value="medium"><span>Medium</span></label>
+    <label><input type="radio" name="diff" id="diff-hard" value="hard"><span>Hard-boiled</span></label>
+  </div>
+  <div class="row">
+    <button class="big" id="btn-levels" type="button">Levels</button>
+    <button class="big alt" id="btn-endless" type="button">Endless run</button>
+  </div>
+  <p class="small" id="best"></p>
+  <div class="row">
+    <button class="quiet" id="btn-sound" type="button" aria-pressed="true">Sound: on</button>
+    <button class="quiet" id="btn-flip" type="button" aria-pressed="false">Tilt: normal</button>
+  </div>
+  <p class="small">No tilt sensor? Drag sideways, or use the arrow keys and space.</p>
+</section>
+
+<section class="panel" id="levels">
+  <h2 id="levels-title">Soft-boiled</h2>
+  <div class="grid" id="level-grid"></div>
+  <div class="row"><button class="quiet" id="btn-back" type="button">Back</button></div>
+</section>
+
+<section class="panel" id="paused">
+  <h2>Paused</h2>
+  <div class="col">
+    <button class="big" id="btn-resume" type="button">Keep going</button>
+    <button class="quiet" id="btn-restart" type="button">Start again</button>
+    <button class="quiet" id="btn-quit" type="button">Menu</button>
+  </div>
+</section>
+
+<section class="panel" id="over">
+  <h2>Sunny side down!</h2>
+  <p id="over-text"></p>
+  <div class="col">
+    <button class="big" id="btn-retry" type="button">Try again</button>
+    <button class="quiet" id="btn-over-menu" type="button">Menu</button>
+  </div>
+</section>
+
+<section class="panel" id="won">
+  <h2 id="won-title">Level 1 done!</h2>
+  <div class="stars" id="won-stars" aria-hidden="true"></div>
+  <ul class="checks" id="won-checks"></ul>
+  <div class="col">
+    <button class="big" id="btn-next" type="button">Next level</button>
+    <button class="quiet" id="btn-again" type="button">Play it again</button>
+    <button class="quiet" id="btn-won-menu" type="button">Menu</button>
+  </div>
+</section>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
